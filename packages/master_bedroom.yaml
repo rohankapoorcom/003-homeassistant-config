@@ -8,15 +8,14 @@
 ################################################
 ## Fan
 ################################################
-fan:
-  - platform: template
-    fans:
-      master_bedroom_fan:
-        friendly_name: Master Bedroom Fan
+template:
+  - fan:
+      - name: Master Bedroom Fan
         unique_id: 9d34e6d1-58fc-4feb-8499-fc397483dcaf
-        value_template: "{{is_state('light.master_bedroom_fan', 'on')}}"
-        percentage_template: >
-          {{ (state_attr('light.master_bedroom_fan', 'brightness') | float(0) * 0.392)  | round(0)}}
+        default_entity_id: fan.master_bedroom_fan
+        state: "{{ is_state('light.master_bedroom_fan', 'on') }}"
+        percentage: >
+          {{ (state_attr('light.master_bedroom_fan', 'brightness') | float(0) * 0.392) | round(0) }}
         turn_on:
           action: light.turn_on
           target:
