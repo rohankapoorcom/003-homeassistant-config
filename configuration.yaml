@@ -28,13 +28,6 @@ frontend:
 # Enables configuration UI
 config:
 
-http:
-  # Uncomment this if you are using SSL or running in Docker etc
-  use_x_forwarded_for: true
-  trusted_proxies: !secret http.trusted_proxies
-  ip_ban_enabled: false
-  login_attempts_threshold: 3
-
 # Allows you to issue voice commands from the frontend in enabled browsers
 conversation:
 
