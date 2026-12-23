@@ -1,0 +1,254 @@
+###############################################################################
+#  @author       :  Rohan Kapoor
+#  @date         :  12/23/2026
+#  @package      :  Vacuums
+#  @description  :  Valetudo dock wash and dry controls over the local REST API
+###############################################################################
+---
+homeassistant:
+  customize:
+    ################################################
+    ## Node Anchors
+    ################################################
+
+    package.node_anchors:
+      customize: &customize
+        package: 'vacuums'
+
+################################################
+## REST Command
+################################################
+# Valetudo exposes mop wash and dry on the local REST API only.
+# MQTT discovery does not create Home Assistant buttons for these actions.
+# Robot hostnames live in secrets.yaml so this package never stores IP addresses.
+rest_command:
+  valetudo_upstairs_vacuum_wash_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockCleanManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"start"}'
+  valetudo_upstairs_vacuum_stop_washing_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockCleanManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"stop"}'
+  valetudo_upstairs_vacuum_dry_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockDryManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"start"}'
+  valetudo_upstairs_vacuum_stop_drying_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockDryManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"stop"}'
+  valetudo_downstairs_vacuum_wash_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockCleanManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"start"}'
+  valetudo_downstairs_vacuum_stop_washing_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockCleanManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"stop"}'
+  valetudo_downstairs_vacuum_dry_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockDryManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"start"}'
+  valetudo_downstairs_vacuum_stop_drying_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockDryManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"stop"}'
+  valetudo_garage_vacuum_wash_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockCleanManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"start"}'
+  valetudo_garage_vacuum_stop_washing_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockCleanManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"stop"}'
+  valetudo_garage_vacuum_dry_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockDryManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"start"}'
+  valetudo_garage_vacuum_stop_drying_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockDryManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"stop"}'
+  valetudo_basement_vacuum_wash_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockCleanManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"start"}'
+  valetudo_basement_vacuum_stop_washing_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockCleanManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"stop"}'
+  valetudo_basement_vacuum_dry_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockDryManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"start"}'
+  valetudo_basement_vacuum_stop_drying_mops:
+    url: "http://{{ host }}/api/v2/robot/capabilities/MopDockDryManualTriggerCapability"
+    method: put
+    content_type: application/json
+    payload: '{"action":"stop"}'
+
+################################################
+## Template Button
+################################################
+template:
+  - button:
+      - unique_id: 0ddfdcef-12fa-4053-81b5-d284c82b52b3
+        name: Upstairs Vacuum Wash Mops
+        default_entity_id: button.valetudo_upstairs_vacuum_wash_mops
+        icon: mdi:washing-machine
+        availability: "{{ states('vacuum.valetudo_upstairs_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_upstairs_vacuum_wash_mops
+            data:
+              host: !secret valetudo.upstairs_vacuum.host
+      - unique_id: 299a5ef4-2bd5-4926-8cac-b9424b05d569
+        name: Upstairs Vacuum Stop Washing Mops
+        default_entity_id: button.valetudo_upstairs_vacuum_stop_washing_mops
+        icon: mdi:stop
+        availability: "{{ states('vacuum.valetudo_upstairs_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_upstairs_vacuum_stop_washing_mops
+            data:
+              host: !secret valetudo.upstairs_vacuum.host
+      - unique_id: 32082a0d-5882-4619-ab58-bbb42f95e748
+        name: Upstairs Vacuum Dry Mops
+        default_entity_id: button.valetudo_upstairs_vacuum_dry_mops
+        icon: mdi:tumble-dryer
+        availability: "{{ states('vacuum.valetudo_upstairs_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_upstairs_vacuum_dry_mops
+            data:
+              host: !secret valetudo.upstairs_vacuum.host
+      - unique_id: de7a4a04-b362-4862-bead-88d58c0985ce
+        name: Upstairs Vacuum Stop Drying Mops
+        default_entity_id: button.valetudo_upstairs_vacuum_stop_drying_mops
+        icon: mdi:stop
+        availability: "{{ states('vacuum.valetudo_upstairs_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_upstairs_vacuum_stop_drying_mops
+            data:
+              host: !secret valetudo.upstairs_vacuum.host
+      - unique_id: 2c2850ee-8ce5-4611-b753-aaac37d86c94
+        name: Downstairs Vacuum Wash Mops
+        default_entity_id: button.valetudo_downstairs_vacuum_wash_mops
+        icon: mdi:washing-machine
+        availability: "{{ states('vacuum.valetudo_downstairs_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_downstairs_vacuum_wash_mops
+            data:
+              host: !secret valetudo.downstairs_vacuum.host
+      - unique_id: 40991ab0-eef2-4ad1-991f-556c49402a16
+        name: Downstairs Vacuum Stop Washing Mops
+        default_entity_id: button.valetudo_downstairs_vacuum_stop_washing_mops
+        icon: mdi:stop
+        availability: "{{ states('vacuum.valetudo_downstairs_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_downstairs_vacuum_stop_washing_mops
+            data:
+              host: !secret valetudo.downstairs_vacuum.host
+      - unique_id: 3e871f5c-2ac6-4b41-9ce2-1a49d358a5b6
+        name: Downstairs Vacuum Dry Mops
+        default_entity_id: button.valetudo_downstairs_vacuum_dry_mops
+        icon: mdi:tumble-dryer
+        availability: "{{ states('vacuum.valetudo_downstairs_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_downstairs_vacuum_dry_mops
+            data:
+              host: !secret valetudo.downstairs_vacuum.host
+      - unique_id: dae3787a-1e74-43b4-86f0-6ce9b145d648
+        name: Downstairs Vacuum Stop Drying Mops
+        default_entity_id: button.valetudo_downstairs_vacuum_stop_drying_mops
+        icon: mdi:stop
+        availability: "{{ states('vacuum.valetudo_downstairs_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_downstairs_vacuum_stop_drying_mops
+            data:
+              host: !secret valetudo.downstairs_vacuum.host
+      - unique_id: 9ca8ac06-86a4-4eba-a531-23b48fb2fd98
+        name: Garage Vacuum Wash Mops
+        default_entity_id: button.valetudo_garage_vacuum_wash_mops
+        icon: mdi:washing-machine
+        availability: "{{ states('vacuum.valetudo_garage_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_garage_vacuum_wash_mops
+            data:
+              host: !secret valetudo.garage_vacuum.host
+      - unique_id: 3704f5c2-400f-4526-a3d6-2d9d1267cc70
+        name: Garage Vacuum Stop Washing Mops
+        default_entity_id: button.valetudo_garage_vacuum_stop_washing_mops
+        icon: mdi:stop
+        availability: "{{ states('vacuum.valetudo_garage_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_garage_vacuum_stop_washing_mops
+            data:
+              host: !secret valetudo.garage_vacuum.host
+      - unique_id: 94e7302f-33d3-42b6-bd71-98614a83ddf9
+        name: Garage Vacuum Dry Mops
+        default_entity_id: button.valetudo_garage_vacuum_dry_mops
+        icon: mdi:tumble-dryer
+        availability: "{{ states('vacuum.valetudo_garage_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_garage_vacuum_dry_mops
+            data:
+              host: !secret valetudo.garage_vacuum.host
+      - unique_id: 7498a932-b79a-49d0-a4b7-ccc01f6f38cd
+        name: Garage Vacuum Stop Drying Mops
+        default_entity_id: button.valetudo_garage_vacuum_stop_drying_mops
+        icon: mdi:stop
+        availability: "{{ states('vacuum.valetudo_garage_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_garage_vacuum_stop_drying_mops
+            data:
+              host: !secret valetudo.garage_vacuum.host
+      - unique_id: 8adf86ae-b375-4421-9c6f-c724e2fa5f09
+        name: Basement Vacuum Wash Mops
+        default_entity_id: button.valetudo_basement_vacuum_wash_mops
+        icon: mdi:washing-machine
+        availability: "{{ states('vacuum.valetudo_basement_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_basement_vacuum_wash_mops
+            data:
+              host: !secret valetudo.basement_vacuum.host
+      - unique_id: f2947c1a-36d4-4623-8d04-847215986d14
+        name: Basement Vacuum Stop Washing Mops
+        default_entity_id: button.valetudo_basement_vacuum_stop_washing_mops
+        icon: mdi:stop
+        availability: "{{ states('vacuum.valetudo_basement_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_basement_vacuum_stop_washing_mops
+            data:
+              host: !secret valetudo.basement_vacuum.host
+      - unique_id: e8047210-758a-48c1-82ae-b0d334d2049a
+        name: Basement Vacuum Dry Mops
+        default_entity_id: button.valetudo_basement_vacuum_dry_mops
+        icon: mdi:tumble-dryer
+        availability: "{{ states('vacuum.valetudo_basement_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_basement_vacuum_dry_mops
+            data:
+              host: !secret valetudo.basement_vacuum.host
+      - unique_id: 6f57ad5e-d4ec-4c7c-9820-d723d1e777a8
+        name: Basement Vacuum Stop Drying Mops
+        default_entity_id: button.valetudo_basement_vacuum_stop_drying_mops
+        icon: mdi:stop
+        availability: "{{ states('vacuum.valetudo_basement_vacuum') not in ['unavailable', 'unknown'] }}"
+        press:
+          - action: rest_command.valetudo_basement_vacuum_stop_drying_mops
+            data:
+              host: !secret valetudo.basement_vacuum.host
