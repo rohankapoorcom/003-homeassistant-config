@@ -19,8 +19,9 @@ homeassistant:
 
       timer_defaults: &timer_defaults
         duration: 1200
+        restore: true
 
-    input_number.master_bathroom_roof_extraction_fan_users:
+    sensor.master_bathroom_roof_extraction_fan_users:
       <<: *customize
 
     timer.master_bathroom_wc_fan_timer:
@@ -40,21 +41,8 @@ homeassistant:
       <<: *customize
     automation.deactivate_master_bathroom_shower_fan_when_timer_finishes:
       <<: *customize
-    automation.increment_master_bathroom_roof_extraction_fan_users:
+    automation.sync_master_bathroom_roof_extraction_fan:
       <<: *customize
-    automation.decrement_master_bathroom_roof_extraction_fan_users:
-      <<: *customize
-    automation.activate_master_bathroom_roof_extraction_fan:
-      <<: *customize
-    automation.deactivate_master_bathroom_roof_extraction_fan:
-      <<: *customize
-
-input_number:
-  master_bathroom_roof_extraction_fan_users:
-    name: Master Bathroom Roof Extraction Fan Users
-    min: 0
-    max: 2
-    step: 1
 
 timer:
   master_bathroom_wc_fan_timer:
@@ -64,6 +52,23 @@ timer:
   master_bathroom_shower_fan_timer:
     name: Master Bathroom Shower Fan Timer
     <<: *timer_defaults
+
+################################################
+## Sensor
+################################################
+template:
+  - sensor:
+      - name: Master Bathroom Roof Extraction Fan Users
+        unique_id: 37bb500e-53da-4ec5-981a-deb2cda41f27
+        default_entity_id: sensor.master_bathroom_roof_extraction_fan_users
+        icon: mdi:counter
+        state_class: measurement
+        availability: >-
+          {{ states('switch.master_bathroom_wc_fan') in ['on', 'off']
+            and states('switch.master_bathroom_shower_fan') in ['on', 'off'] }}
+        state: >-
+          {{ [is_state('switch.master_bathroom_wc_fan', 'on'),
+              is_state('switch.master_bathroom_shower_fan', 'on')] | select | list | count }}
 
 ################################################
 ## Automation
@@ -79,12 +84,39 @@ automation:
     triggers:
       - trigger: state
         entity_id: switch.master_bathroom_wc_fan
+        from: 'off'
         to: 'on'
+        id: turned_on
+      # Recovery checks make sure a running fan always has a timer.
+      - trigger: state
+        entity_id: switch.master_bathroom_wc_fan
+        not_from: 'off'
+        to: 'on'
+        id: recover
+      - trigger: homeassistant
+        event: start
+        id: recover
+      - trigger: event
+        event_type: automation_reloaded
+        id: recover
+      - trigger: time_pattern
+        minutes: '/5'
+        id: recover
+    conditions:
+      - condition: state
+        entity_id: switch.master_bathroom_wc_fan
+        state: 'on'
+      - condition: or
+        conditions:
+          - condition: trigger
+            id: turned_on
+          # Keep a restored countdown running instead of restarting it.
+          - condition: state
+            entity_id: timer.master_bathroom_wc_fan_timer
+            state: idle
     actions:
       - action: timer.start
         entity_id: timer.master_bathroom_wc_fan_timer
-        data:
-          <<: *timer_defaults
 
   - id: deactivate_master_bathroom_wc_fan_timer
     alias: Deactivate Master Bathroom WC Fan Timer
@@ -116,12 +148,39 @@ automation:
     triggers:
       - trigger: state
         entity_id: switch.master_bathroom_shower_fan
+        from: 'off'
         to: 'on'
+        id: turned_on
+      # Recovery checks make sure a running fan always has a timer.
+      - trigger: state
+        entity_id: switch.master_bathroom_shower_fan
+        not_from: 'off'
+        to: 'on'
+        id: recover
+      - trigger: homeassistant
+        event: start
+        id: recover
+      - trigger: event
+        event_type: automation_reloaded
+        id: recover
+      - trigger: time_pattern
+        minutes: '/5'
+        id: recover
+    conditions:
+      - condition: state
+        entity_id: switch.master_bathroom_shower_fan
+        state: 'on'
+      - condition: or
+        conditions:
+          - condition: trigger
+            id: turned_on
+          # Keep a restored countdown running instead of restarting it.
+          - condition: state
+            entity_id: timer.master_bathroom_shower_fan_timer
+            state: idle
     actions:
       - action: timer.start
         entity_id: timer.master_bathroom_shower_fan_timer
-        data:
-          <<: *timer_defaults
 
   - id: deactivate_master_bathroom_shower_fan_timer
     alias: Deactivate Master Bathroom Shower Fan Timer
@@ -148,70 +207,82 @@ automation:
   ## Master Bathroom Roof Extraction Fan
   ################################################
 
-  - id: increment_master_bathroom_roof_extraction_fan_users
-    alias: Increment Master Bathroom Roof Extraction Fan Users
+  - id: sync_master_bathroom_roof_extraction_fan
+    alias: Sync Master Bathroom Roof Extraction Fan
+    description: >-
+      Runs the roof extraction fan while either bathroom fan is on and
+      stops it once both are off. The decision is always based on the
+      current switch states. If a bathroom fan is unavailable and the
+      other is off, the roof fan is left unchanged.
+    mode: queued
+    max_exceeded: silent
     triggers:
       - trigger: state
         entity_id:
           - switch.master_bathroom_wc_fan
           - switch.master_bathroom_shower_fan
-        to: 'on'
-    actions:
-      - action: input_number.set_value
-        data_template:
-          entity_id: input_number.master_bathroom_roof_extraction_fan_users
-          value: >
-            {% if states('input_number.master_bathroom_roof_extraction_fan_users') | int
-                < state_attr('input_number.master_bathroom_roof_extraction_fan_users', 'max') %}
-              {{ (states('input_number.master_bathroom_roof_extraction_fan_users') | int) + 1 }}
-            {% else %}
-              {{ states('input_number.master_bathroom_roof_extraction_fan_users') | int }}
-            {% endif %}
-
-  - id: decrement_master_bathroom_roof_extraction_fan_users
-    alias: Decrement Master Bathroom Roof Extraction Fan Users
-    triggers:
+        to:
+          - 'on'
+          - 'off'
+        id: changed
       - trigger: state
-        entity_id:
-          - switch.master_bathroom_wc_fan
-          - switch.master_bathroom_shower_fan
-        to: 'off'
-    actions:
-      - action: input_number.set_value
-        data_template:
-          entity_id: input_number.master_bathroom_roof_extraction_fan_users
-          value: >
-            {% if states('input_number.master_bathroom_roof_extraction_fan_users') | int
-                > state_attr('input_number.master_bathroom_roof_extraction_fan_users', 'min') %}
-              {{ (states('input_number.master_bathroom_roof_extraction_fan_users') | int) - 1 }}
-            {% else %}
-              {{ states('input_number.master_bathroom_roof_extraction_fan_users') | int }}
-            {% endif %}
-
-  - id: activate_master_bathroom_roof_extraction_fan
-    alias: Activate Master Bathroom Roof Extraction Fan
-    triggers:
-      - trigger: state
-        entity_id: input_number.master_bathroom_roof_extraction_fan_users
-    actions:
-      - action: switch.turn_on
         entity_id: switch.master_bathroom_roof_extraction_fan
+        not_from:
+          - 'on'
+          - 'off'
+        to:
+          - 'on'
+          - 'off'
+        id: changed
+      - trigger: homeassistant
+        event: start
+        id: changed
+      - trigger: event
+        event_type: automation_reloaded
+        id: changed
+      - trigger: time_pattern
+        minutes: '/5'
+        id: periodic
     conditions:
-      - condition: numeric_state
-        entity_id: input_number.master_bathroom_roof_extraction_fan_users
-        value_template: "{{ states('input_number.master_bathroom_roof_extraction_fan_users') | int }}"
-        above: 0
-
-  - id: deactivate_master_bathroom_roof_extraction_fan
-    alias: Deactivate Master Bathroom Roof Extraction Fan
-    triggers:
-      - trigger: state
-        entity_id: input_number.master_bathroom_roof_extraction_fan_users
+      # State changes are always queued, because an earlier command may
+      # still be in flight. Periodic checks only run on a mismatch.
+      - condition: template
+        value_template: >-
+          {% set fans = [states('switch.master_bathroom_wc_fan'), states('switch.master_bathroom_shower_fan')] %}
+          {% set roof = states('switch.master_bathroom_roof_extraction_fan') %}
+          {{ trigger.id != 'periodic'
+            or (roof == 'off' and 'on' in fans)
+            or (roof == 'on' and fans == ['off', 'off']) }}
     actions:
-      - action: switch.turn_off
-        entity_id: switch.master_bathroom_roof_extraction_fan
-    conditions:
-      - condition: numeric_state
-        entity_id: input_number.master_bathroom_roof_extraction_fan_users
-        value_template: "{{ states('input_number.master_bathroom_roof_extraction_fan_users') | int }}"
-        below: 1
+      - choose:
+          - alias: Turn on the roof fan if either bathroom fan is on
+            conditions:
+              - condition: state
+                entity_id: switch.master_bathroom_roof_extraction_fan
+                state: 'off'
+              - condition: or
+                conditions:
+                  - condition: state
+                    entity_id: switch.master_bathroom_wc_fan
+                    state: 'on'
+                  - condition: state
+                    entity_id: switch.master_bathroom_shower_fan
+                    state: 'on'
+            sequence:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.master_bathroom_roof_extraction_fan
+          - alias: Turn off the roof fan if both bathroom fans are off
+            conditions:
+              - condition: state
+                entity_id: switch.master_bathroom_roof_extraction_fan
+                state: 'on'
+              - condition: state
+                entity_id:
+                  - switch.master_bathroom_wc_fan
+                  - switch.master_bathroom_shower_fan
+                state: 'off'
+            sequence:
+              - action: switch.turn_off
+                target:
+                  entity_id: switch.master_bathroom_roof_extraction_fan
